@@ -1,0 +1,20 @@
+name: XiNhanXe
+options:
+  bundleIdPrefix: com.vovy
+targets:
+  XiNhanXe:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources: [XiNhanXe]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vovy.xinhanxe
+        INFOPLIST_KEY_UILaunchStoryboardName: ""
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
+        INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads: true
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: true
