@@ -1,30 +1,49 @@
 name: Build IPA
+
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+  push:
+    branches: [ main ]
+
 jobs:
   build:
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Generate project
-        run: xcodegen generate
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Build unsigned app
         run: |
-          xcodebuild -project XiNhanXe.xcodeproj -scheme XiNhanXe \
-            -configuration Release -sdk iphoneos \
+          PROJECT=$(find . -name "*.xcodeproj" | head -n 1)
+          echo "Project: $PROJECT"
+          SCHEME=$(xcodebuild -list -project "$PROJECT" | sed -n '/Schemes:/,$p' | tail -n +2 | head -n 1 | xargs)
+          echo "Scheme: $SCHEME"
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
             build
+
       - name: Package IPA
         run: |
+          APP=$(find build -name "*.app" -type d | head -n 1)
+          echo "App: $APP"
           mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/XiNhanXe.app Payload/
+          cp -R "$APP" Payload/
           zip -r XiNhanXe.ipa Payload
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
         with:
-          name: XiNhanXe-IPA
+          name: XiNhanXe-IPA-${{ matrix.os }}
           path: XiNhanXe.ipa
