@@ -50,7 +50,7 @@ struct ContentView: View {
             Circle().fill(Color.cyan.opacity(0.22)).frame(width:220,height:220).blur(radius:70).offset(x:-150,y:-330)
             Circle().fill(Color.purple.opacity(0.30)).frame(width:260,height:260).blur(radius:80).offset(x:160,y:180)
             Circle().fill(Color.pink.opacity(0.14)).frame(width:180,height:180).blur(radius:70).offset(x:-140,y:380)
-            ScrollView(showsIndicators:false){ VStack(spacing:10){header;status;v}.padding(.horizontal,14).padding(.top,10).padding(.bottom,24) }
+            ScrollView(showsIndicators:false){ VStack(spacing:10){header;status;v}.padding(.horizontal,14).padding(.top,10).padding(.bottom,100) }
         }
     }
     var header: some View {
