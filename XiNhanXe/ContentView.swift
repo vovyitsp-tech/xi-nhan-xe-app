@@ -36,10 +36,13 @@ struct ContentView: View {
     @State private var followBrake = false
     @State private var screenBrightness = 75.0
     @State private var landscape = true
+    @State private var screenSpeed = 1.0
+    @State private var brightnessPreset = 0
+    @State private var syncTurn = true
     @State private var clock = ""
     @State private var work: [String: DispatchWorkItem] = [:]
     let effects: [(Int,String,String)] = [(19,"Chạy đuổi cầu vồng","rainbow"),(5,"Rainbow","rainbow"),(4,"Đuổi 2 bên","arrow.left.and.right"),(6,"Sao băng","sparkles"),(7,"Police","light.beacon.max"),(8,"Thở vàng","waveform"),(15,"Lửa chạy","flame"),(18,"Tim đập","heart"),(0,"Đuổi xen kẽ","shuffle"),(1,"Xi nhan trái","arrow.left"),(2,"Xi nhan phải","arrow.right"),(3,"Hazard","exclamationmark.triangle"),(9,"Đỏ xanh","circle.lefthalf.filled"),(10,"Sóng tím","water.waves"),(11,"Knight Rider","minus"),(12,"Lấp đầy","rectangle.fill"),(13,"Giữa ra","arrow.up.left.and.arrow.down.right"),(14,"Vào giữa","arrow.down.right.and.arrow.up.left"),(16,"Matrix","terminal"),(17,"Nhấp nháy","star")]
-    let screenModes = ["STOP","Logo","DARK MODE","Video","Chữ chạy","Đồng hồ"]
+    let screenModes = ["STOP","Xi nhan trái","Xi nhan phải","Hazard","Logo ERA","Chữ chạy"]
     let neon: [Color] = [.cyan,.pink,.orange,.yellow,.red,.purple,.green,.mint,.blue,.indigo,.teal,.orange,.pink,.purple,.red,.cyan,.green,.yellow,.mint,.white]
     var selectedName: String { effects.first{$0.0==selected}?.1 ?? "Tắt" }
     func f(_ s: CGFloat, _ w: Font.Weight = .regular) -> Font { .system(size: s, weight: w, design: .rounded) }
@@ -164,7 +167,9 @@ struct ContentView: View {
         TimelineView(.animation) { timeline in
             Canvas { ctx, size in
                 let time = timeline.date.timeIntervalSinceReferenceDate
-                func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x:x * size.width, y:y * size.height) }
+                let imgW = size.height * 1.013
+                let x0 = (size.width - imgW) / 2
+                func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x:x0 + x * imgW, y:y * size.height) }
                 func quad(_ a: CGPoint, _ c: CGPoint, _ b: CGPoint, _ f: Double) -> CGPoint {
                     let g = 1 - f
                     return CGPoint(x:g*g*a.x + 2*g*f*c.x + f*f*b.x, y:g*g*a.y + 2*g*f*c.y + f*f*b.y)
@@ -175,34 +180,46 @@ struct ContentView: View {
                         let fr = count > 1 ? Double(i) / Double(count - 1) : 0
                         let p = quad(pa,pc,pb,fr)
                         let col = color(i,count)
-                        ctx.fill(Path(ellipseIn:CGRect(x:p.x-7,y:p.y-7,width:14,height:14)), with:.color(col.opacity(0.16)))
-                        ctx.fill(Path(ellipseIn:CGRect(x:p.x-2.8,y:p.y-2.8,width:5.6,height:5.6)), with:.color(col))
+                        ctx.fill(Path(ellipseIn:CGRect(x:p.x-5,y:p.y-5,width:10,height:10)), with:.color(col.opacity(0.16)))
+                        ctx.fill(Path(ellipseIn:CGRect(x:p.x-2.1,y:p.y-2.1,width:4.2,height:4.2)), with:.color(col))
                         ctx.fill(Path(ellipseIn:CGRect(x:p.x-1.1,y:p.y-1.1,width:2.2,height:2.2)), with:.color(.white.opacity(0.75)))
                     }
                 }
-                // Demi chữ V (2 dải) + demi dọc giữa, đúng vị trí trên ảnh bike
-                strip((0.292,0.015),(0.262,0.20),(0.242,0.385), count:30){ i,n in demiPreviewColor(zone:0,index:i,count:n,time:time) }
-                strip((0.418,0.000),(0.345,0.185),(0.272,0.385), count:30){ i,n in demiPreviewColor(zone:0,index:i,count:n,time:time) }
-                strip((0.310,0.075),(0.282,0.235),(0.258,0.385), count:30){ i,n in demiPreviewColor(zone:1,index:i,count:n,time:time) }
-                // Dải hiệu ứng / xi nhan chạy theo mode đang chọn
+                // Tia sáng bi cầu chiếu ra trước khi bật đèn pha
+                if headlightOn {
+                    var beam = Path()
+                    beam.move(to:pt(0.335,0.150))
+                    beam.addLine(to:pt(-0.050,0.240))
+                    beam.addLine(to:pt(-0.050,0.430))
+                    beam.closeSubpath()
+                    ctx.fill(beam, with:.color(.white.opacity(0.14)))
+                    let hp = pt(0.342,0.145)
+                    ctx.fill(Path(ellipseIn:CGRect(x:hp.x-15,y:hp.y-15,width:30,height:30)), with:.color(.white.opacity(0.35)))
+                }
+                // Demi chữ V trùng 2 dải rainbow trên mặt nạ, demi dọc giữa nằm giữa
+                strip((0.293,0.285),(0.258,0.380),(0.232,0.455), count:30){ i,n in demiPreviewColor(zone:0,index:i,count:n,time:time) }
+                strip((0.405,0.285),(0.330,0.380),(0.262,0.455), count:30){ i,n in demiPreviewColor(zone:0,index:i,count:n,time:time) }
+                strip((0.338,0.290),(0.292,0.385),(0.247,0.455), count:30){ i,n in demiPreviewColor(zone:1,index:i,count:n,time:time) }
+                // Hiệu ứng đang chọn chạy trên dải xi nhan vàng bên hông mặt nạ
                 if selected != -1 {
-                    strip((0.338,0.355),(0.395,0.335),(0.452,0.320), count:24){ i,n in effectPreviewColor(index:i,count:n,time:time) }
-                    strip((0.168,0.315),(0.178,0.350),(0.190,0.385), count:10){ i,n in effectPreviewColor(index:i,count:n,time:time) }
+                    strip((0.330,0.458),(0.382,0.448),(0.435,0.438), count:20){ i,n in effectPreviewColor(index:i,count:n,time:time) }
+                    strip((0.168,0.445),(0.176,0.455),(0.184,0.465), count:6){ i,n in effectPreviewColor(index:i,count:n,time:time) }
                 }
             }
-        }.frame(height:168)
+        }.frame(height:250)
     }
 
     var control: some View { VStack(spacing:10){
         ZStack(alignment:.bottomLeading){
-            Image("bike").resizable().scaledToFill().frame(maxWidth:.infinity).frame(height:168).clipped()
+            LinearGradient(colors:[Color(red:0.02,green:0.02,blue:0.10),Color(red:0.10,green:0.03,blue:0.24)],startPoint:.topLeading,endPoint:.bottomTrailing).frame(height:250)
+            Image("bike").resizable().scaledToFit().frame(height:250)
             bikeLEDOverlay
             LinearGradient(colors:[.clear,.black.opacity(0.55)],startPoint:.center,endPoint:.bottom)
             HStack(spacing:5){ Text("🌈").font(f(12)); Text("LED đang chạy:").font(f(12,.medium)).foregroundStyle(.white)
                 Text(selectedName).font(f(12,.bold)).foregroundStyle(.cyan) }
                 .lineLimit(1).minimumScaleFactor(0.65).padding(.horizontal,10).frame(height:30)
                 .background(.black.opacity(0.55)).clipShape(Capsule()).overlay(Capsule().stroke(.cyan.opacity(0.5))).padding(10)
-        }.frame(height:168).clipShape(RoundedRectangle(cornerRadius:18))
+        }.frame(height:250).clipShape(RoundedRectangle(cornerRadius:18))
          .overlay(RoundedRectangle(cornerRadius:18).stroke(LinearGradient(colors:[.cyan.opacity(0.65),.purple.opacity(0.65)],startPoint:.topLeading,endPoint:.bottomTrailing)))
          .shadow(color:.purple.opacity(0.35),radius:10,y:4)
         card(VStack(alignment:.leading,spacing:8){
@@ -267,7 +284,7 @@ struct ContentView: View {
                         .shadow(color:neon[i % neon.count].opacity(0.8),radius:5)
                     Text(e.1).font(f(10,.semibold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
                     if selected==e.0{ Text("Đang chạy ✓").font(f(9,.bold)).foregroundStyle(.cyan).lineLimit(1).minimumScaleFactor(0.7) }
-                }.padding(.horizontal,3).frame(maxWidth:.infinity).frame(height:62).foregroundStyle(.white)
+                }.padding(.horizontal,3).frame(maxWidth:.infinity).frame(height:70).foregroundStyle(.white)
                  .background(selected==e.0 ? AnyShapeStyle(grad) : AnyShapeStyle(Color.white.opacity(0.055)))
                  .clipShape(RoundedRectangle(cornerRadius:14))
                  .overlay(RoundedRectangle(cornerRadius:14).stroke(selected==e.0 ? Color.cyan : Color.white.opacity(0.14),lineWidth:selected==e.0 ? 1.5 : 1))
@@ -275,45 +292,138 @@ struct ContentView: View {
             }
         }
     }
-    var screenPreview:String{ switch screenMode{case 0:return "STOP";case 1:return "DAT.BIKE";case 2:return "DARK MODE";case 3:return "VIDEO";case 4:return customText.isEmpty ? "Chữ chạy":customText;default:return clock} }
+    var screenPreview:String{ switch screenMode{case 0:return "STOP";case 1:return "<<<";case 2:return ">>>";case 3:return "⚠";case 4:return "ERA";default:return customText.isEmpty ? "ERA GLOW":customText} }
+    var screenPreviewColor:Color{ switch screenMode{case 0:return .red;case 1,2,3:return .orange;case 4:return .purple;default:return .cyan} }
+    func screenMini(_ i:Int) -> some View {
+        Text(i==0 ? "STOP" : i==1 ? "<<<" : i==2 ? ">>>" : i==3 ? "• •" : i==4 ? "ERA" : "ERA GLOW »")
+            .font(.system(size:i==0 ? 17 : 15,weight:.black,design:.rounded)).italic()
+            .foregroundStyle(i==0 ? Color.red : i==4 ? Color.purple : i==5 ? Color.white : Color.orange)
+            .shadow(color:i==0 ? .red : .orange,radius:6).lineLimit(1).minimumScaleFactor(0.6)
+            .frame(maxWidth:.infinity).frame(height:42).background(.black.opacity(0.75))
+            .clipShape(RoundedRectangle(cornerRadius:10))
+    }
     var screenView: some View { VStack(spacing:10){
-        title("🖥 Màn hình ESP",screenConnected ? "Đã kết nối" : "Chưa kết nối")
-        ZStack{ RoundedRectangle(cornerRadius:18).fill(.black.opacity(0.85)).frame(height:142)
-            RoundedRectangle(cornerRadius:18).stroke(LinearGradient(colors:[.red.opacity(0.7),.purple.opacity(0.7)],startPoint:.leading,endPoint:.trailing))
-            TimelineView(.animation){ timeline in
-                let t = timeline.date.timeIntervalSinceReferenceDate
-                Text(screenPreview).font(.system(size:36,weight:.black,design:.rounded)).foregroundStyle(screenMode==0 ? .red : .cyan)
-                    .shadow(color:screenMode==0 ? .red : .cyan,radius:10).lineLimit(1).minimumScaleFactor(0.4).padding(.horizontal,10)
-                    .opacity(screenMode==0 ? 0.72 + 0.28 * sin(t * 3) : 1)
-                    .offset(x: screenMode==4 ? 130 - CGFloat((t * 55).truncatingRemainder(dividingBy:260)) : 0)
-                    .frame(maxWidth:.infinity,maxHeight:.infinity)
-            }.frame(height:142).clipped() }
-        Text("Đang hiển thị: \(screenModes[screenMode])").font(f(12,.semibold)).foregroundStyle(.cyan).lineLimit(1)
+        HStack(alignment:.top){
+            VStack(alignment:.leading,spacing:2){
+                Text("Màn hình").font(f(24,.black)).foregroundStyle(.white)
+                Capsule().fill(grad).frame(width:54,height:3)
+            }
+            Spacer()
+            VStack(alignment:.trailing,spacing:3){
+                Text("4.3 inch • Xe máy").font(f(11,.medium)).foregroundStyle(.white.opacity(0.65))
+                Text("800 x 480 • 16:9").font(f(10,.bold)).foregroundStyle(.cyan)
+                    .padding(.horizontal,7).frame(height:20).background(.purple.opacity(0.35)).clipShape(Capsule())
+            }
+        }
+        ZStack{
+            RoundedRectangle(cornerRadius:18).fill(.black.opacity(0.88)).frame(height:190)
+            RoundedRectangle(cornerRadius:18).stroke(LinearGradient(colors:[.purple.opacity(0.7),.orange.opacity(0.55)],startPoint:.leading,endPoint:.trailing))
+            VStack(spacing:4){
+                HStack{ Text("XEM TRƯỚC TRỰC TIẾP").font(f(10,.black)).foregroundStyle(.white.opacity(0.8))
+                    Circle().fill(.red).frame(width:6,height:6); Text("LIVE").font(f(10,.black)).foregroundStyle(.red); Spacer()
+                    Text(screenConnected ? "Đã kết nối" : "Chưa kết nối").font(f(10,.bold)).foregroundStyle(screenConnected ? .green : .red) }
+                TimelineView(.animation){ timeline in
+                    let t = timeline.date.timeIntervalSinceReferenceDate * screenSpeed
+                    Text(screenPreview)
+                        .font(.system(size:screenMode==0 ? 58 : 46,weight:.black,design:.rounded)).italic()
+                        .foregroundStyle(screenPreviewColor)
+                        .shadow(color:screenPreviewColor,radius:14).shadow(color:screenPreviewColor.opacity(0.7),radius:26)
+                        .lineLimit(1).minimumScaleFactor(0.35)
+                        .opacity(screenMode==3 ? (Int(t*2)%2==0 ? 1 : 0.25) : screenMode==0 ? 0.78 + 0.22*sin(t*3) : 1)
+                        .offset(x: screenMode==5 ? 150 - CGFloat((t*70).truncatingRemainder(dividingBy:300)) : (screenMode==1 || screenMode==2) ? CGFloat(sin(t*4)*10) * (screenMode==1 ? -1 : 1) : 0)
+                        .frame(maxWidth:.infinity).frame(height:104)
+                }.clipped()
+                HStack{ Text("▣ 4.3\" • 800x480").font(f(10,.semibold)).foregroundStyle(.white.opacity(0.75))
+                    Spacer(); Text("16:9").font(f(10,.bold)).foregroundStyle(.white.opacity(0.75))
+                    Text("☀ \(Int(screenBrightness))%").font(f(10,.bold)).foregroundStyle(.orange) }
+            }.padding(12)
+        }
+        title("Hiệu ứng hiển thị","Chỉnh sửa ›")
         LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:8),count:3),spacing:8){
             ForEach(Array(screenModes.enumerated()),id:\.offset){ i,n in
                 Button{tap();screenMode=i;send(screenIP,"/screen/set?m=\(i)")}label:{
-                    Text(n).font(f(12,.bold)).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
-                    .frame(maxWidth:.infinity).frame(height:50).foregroundStyle(.white)
-                    .background(screenMode==i ? AnyShapeStyle(grad) : AnyShapeStyle(Color.white.opacity(0.055)))
+                    VStack(alignment:.leading,spacing:5){
+                        screenMini(i)
+                        Text(n).font(f(12,.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(screenMode==i ? "● Đang phát" : " ").font(f(10,.semibold)).foregroundStyle(.cyan).lineLimit(1)
+                    }.padding(7).frame(maxWidth:.infinity,alignment:.leading).foregroundStyle(.white)
+                    .background(screenMode==i ? AnyShapeStyle(LinearGradient(colors:[.purple.opacity(0.75),.pink.opacity(0.45)],startPoint:.topLeading,endPoint:.bottomTrailing)) : AnyShapeStyle(Color.white.opacity(0.055)))
                     .clipShape(RoundedRectangle(cornerRadius:14))
-                    .overlay(RoundedRectangle(cornerRadius:14).stroke(screenMode==i ? Color.cyan : Color.white.opacity(0.14)))
+                    .overlay(RoundedRectangle(cornerRadius:14).stroke(screenMode==i ? Color.purple : Color.white.opacity(0.14),lineWidth:screenMode==i ? 1.5 : 1))
                     .shadow(color:screenMode==i ? .purple.opacity(0.7) : .clear,radius:7) } }
         }
         card(VStack(spacing:8){
-            TextField("Chữ tùy chỉnh",text:$customText).font(f(13)).padding(.horizontal,10).frame(height:38)
-                .background(.white.opacity(0.08)).clipShape(RoundedRectangle(cornerRadius:10)).foregroundStyle(.white)
-            ColorPicker("Màu chữ",selection:$textColor).font(f(13,.semibold)).foregroundStyle(.white)
-            Button{tap();screenMode=4;let c=hex(textColor);let t=customText.addingPercentEncoding(withAllowedCharacters:.urlQueryAllowed) ?? "";send(screenIP,"/screen/text?t=\(t)&c=\(c)")}label:{
-                Text("HIỂN THỊ CHỮ").font(f(13,.black)).frame(maxWidth:.infinity).frame(height:42).foregroundStyle(.white)
-                .background(grad).clipShape(RoundedRectangle(cornerRadius:12)).shadow(color:.purple.opacity(0.6),radius:7) }
+            HStack{ Text("☀ Độ sáng màn hình").font(f(13,.bold)).foregroundStyle(.white); Spacer()
+                Text("\(Int(screenBrightness))%").font(f(12,.black)).foregroundStyle(.white)
+                    .padding(.horizontal,9).frame(height:24)
+                    .background(LinearGradient(colors:[.purple,.orange],startPoint:.leading,endPoint:.trailing)).clipShape(Capsule()) }
+            GlowSlider(value:$screenBrightness,color:.orange,onChange:{brightnessPreset=3;sendLater("sb"){send(screenIP,"/screen/bright?b=\(Int(screenBrightness))")}})
+            HStack(spacing:7){
+                ForEach(Array(["☀ Ban ngày","☾ Ban đêm","◐ Tự động","Tùy chỉnh"].enumerated()),id:\.offset){ i,n in
+                    Button{tap();brightnessPreset=i
+                        if i==0{screenBrightness=100}else if i==1{screenBrightness=35}else if i==2{screenBrightness=75}
+                        if i<3{send(screenIP,"/screen/bright?b=\(Int(screenBrightness))")}
+                    }label:{ Text(n).font(f(11,.bold)).lineLimit(1).minimumScaleFactor(0.65)
+                        .frame(maxWidth:.infinity).frame(height:34).foregroundStyle(.white)
+                        .background(brightnessPreset==i ? AnyShapeStyle(LinearGradient(colors:[.purple,.pink],startPoint:.leading,endPoint:.trailing)) : AnyShapeStyle(Color.white.opacity(0.07)))
+                        .clipShape(Capsule()) } }
+            }
         })
         card(VStack(spacing:8){
-            followToggle("⬅ Trái - Hiện mũi tên trái",$followLeft,"left")
-            followToggle("➡ Phải - Hiện mũi tên phải",$followRight,"right")
-            followToggle("⚠ Hazard - Hiện cảnh báo",$followHazard,"hazard")
-            followToggle("🛑 Phanh - Hiện STOP",$followBrake,"brake")
+            HStack{ Text("◷ Tốc độ animation").font(f(13,.bold)).foregroundStyle(.white); Spacer()
+                Text(String(format:"%.1fx",screenSpeed)).font(f(12,.black)).foregroundStyle(.white)
+                    .padding(.horizontal,9).frame(height:24).background(.purple.opacity(0.8)).clipShape(Capsule()) }
+            GlowSlider(value:Binding(get:{(screenSpeed-0.5)/1.5*100},set:{screenSpeed=0.5+$0/100*1.5}),color:.purple,
+                       onChange:{sendLater("ss"){send(screenIP,"/screen/speed?x=\(String(format:"%.2f",screenSpeed))")}})
+            HStack(spacing:7){
+                ForEach([0.5,1.0,1.5,2.0],id:\.self){ v in
+                    Button{tap();screenSpeed=v;send(screenIP,"/screen/speed?x=\(String(format:"%.2f",v))")}label:{
+                        Text(String(format:"%.1fx",v)).font(f(12,.bold))
+                        .frame(maxWidth:.infinity).frame(height:34).foregroundStyle(.white)
+                        .background(abs(screenSpeed-v)<0.01 ? AnyShapeStyle(Color.purple) : AnyShapeStyle(Color.white.opacity(0.07)))
+                        .clipShape(RoundedRectangle(cornerRadius:10)) } }
+            }
         })
-        sliderCard("☀ Độ sáng màn hình",$screenBrightness,.cyan){sendLater("sb"){send(screenIP,"/screen/bright?b=\(Int(screenBrightness))")}}
+        card(VStack(alignment:.leading,spacing:8){
+            HStack{ Text("T").font(f(15,.black)).foregroundStyle(.white)
+                    .frame(width:38,height:38).background(.purple.opacity(0.75)).clipShape(RoundedRectangle(cornerRadius:10))
+                VStack(alignment:.leading,spacing:1){ Text("Nội dung chữ chạy").font(f(13,.bold)).foregroundStyle(.white)
+                    Text("Tối đa 12 ký tự • Hỗ trợ tiếng Việt").font(f(10)).foregroundStyle(.white.opacity(0.55)) }
+                Spacer() }
+            HStack(spacing:8){
+                TextField("ERA GLOW",text:$customText).font(f(14,.semibold)).padding(.horizontal,10).frame(height:40)
+                    .background(.white.opacity(0.08)).clipShape(RoundedRectangle(cornerRadius:10)).foregroundStyle(.white)
+                ColorPicker("",selection:$textColor).labelsHidden().frame(width:44)
+            }
+        })
+        card(VStack(spacing:10){
+            HStack{ Image(systemName:"arrow.left.arrow.right").foregroundStyle(.white)
+                    .frame(width:38,height:38).background(.purple.opacity(0.75)).clipShape(RoundedRectangle(cornerRadius:10))
+                VStack(alignment:.leading,spacing:1){ Text("Đồng bộ xi nhan").font(f(13,.bold)).foregroundStyle(.white)
+                    Text("Tự động nhấp nháy khi bấm xi nhan trên xe").font(f(10)).foregroundStyle(.white.opacity(0.55)).lineLimit(1).minimumScaleFactor(0.7) }
+                Spacer()
+                Toggle("",isOn:$syncTurn).labelsHidden().tint(.purple)
+                    .onChange(of:syncTurn){ v in tap();followLeft=v;followRight=v;followHazard=v
+                        send(screenIP,"/screen/follow?left=\(v ? 1:0)&right=\(v ? 1:0)&hazard=\(v ? 1:0)") } }
+            if syncTurn {
+                followToggle("⬅ Trái - Hiện mũi tên trái",$followLeft,"left")
+                followToggle("➡ Phải - Hiện mũi tên phải",$followRight,"right")
+                followToggle("⚠ Hazard - Hiện cảnh báo",$followHazard,"hazard")
+                followToggle("🛑 Phanh - Hiện STOP",$followBrake,"brake")
+            }
+        })
+        Button{tap()
+            send(screenIP,"/screen/set?m=\(screenMode)")
+            send(screenIP,"/screen/bright?b=\(Int(screenBrightness))")
+            send(screenIP,"/screen/speed?x=\(String(format:"%.2f",screenSpeed))")
+            if screenMode==5{ let c=hex(textColor);let t=customText.addingPercentEncoding(withAllowedCharacters:.urlQueryAllowed) ?? ""
+                send(screenIP,"/screen/text?t=\(t)&c=\(c)") }
+        }label:{
+            Text("⬇  Lưu & Đẩy xuống màn hình 4.3\"").font(f(15,.black)).lineLimit(1).minimumScaleFactor(0.7)
+            .frame(maxWidth:.infinity).frame(height:52).foregroundStyle(.white)
+            .background(LinearGradient(colors:[.purple,.pink,.orange],startPoint:.leading,endPoint:.trailing))
+            .clipShape(RoundedRectangle(cornerRadius:15)).shadow(color:.purple.opacity(0.65),radius:9) }
+        Text("Cập nhật qua WiFi • ~2 giây").font(f(11,.medium)).foregroundStyle(.white.opacity(0.55))
         Picker("Hướng màn hình",selection:$landscape){Text("Ngang").tag(true);Text("Dọc").tag(false)}
             .pickerStyle(.segmented).onChange(of:landscape){ v in tap();send(screenIP,"/screen/rotate?landscape=\(v ? 1:0)") }
     } }
@@ -358,9 +468,9 @@ struct ContentView: View {
             }.frame(maxWidth:.infinity)
             Divider().background(.white.opacity(0.15))
             HStack{ Text("Version").font(f(12,.semibold)).foregroundStyle(.white.opacity(0.75)); Spacer()
-                Text("1.2.0").font(f(12,.black)).foregroundStyle(.cyan) }
+                Text("1.3.0").font(f(12,.black)).foregroundStyle(.cyan) }
             HStack{ Text("Bản test").font(f(12,.semibold)).foregroundStyle(.white.opacity(0.75)); Spacer()
-                Text("Form cũ + Demi 2 phần").font(f(11,.medium)).foregroundStyle(.white.opacity(0.55)).lineLimit(1) }
+                Text("Ảnh xe mới + Tab màn hình").font(f(11,.medium)).foregroundStyle(.white.opacity(0.55)).lineLimit(1) }
         })
     } }
     func sliderCard(_ t:String,_ v:Binding<Double>,_ c:Color,_ a:@escaping()->Void) -> some View {
