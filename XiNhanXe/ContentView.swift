@@ -340,34 +340,52 @@ struct ContentView: View {
     }
 
     @ViewBuilder func screenPreviewContent(time: Double) -> some View {
-        let speed = 0.4 + store.screenSpeed / 60
         switch store.screenEffect {
-        case .stop:
-            let pulse = 0.75 + 0.25 * sin(time * speed * 3)
-            Text("STOP").font(.system(size: 54, weight: .black, design: .rounded))
-                .foregroundColor(.red).opacity(pulse)
-                .shadow(color: .red, radius: 18)
-        case .left, .right:
-            let offset = CGFloat((time * speed * 40).truncatingRemainder(dividingBy: 60)) - 30
-            Image(systemName: store.screenEffect == .left ? "chevron.left.2" : "chevron.right.2")
-                .font(.system(size: 64, weight: .black)).foregroundColor(.orange)
-                .offset(x: store.screenEffect == .left ? -offset : offset)
-                .shadow(color: .orange, radius: 14)
-        case .hazard:
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 64)).foregroundColor(.yellow)
-                .opacity(Int(time * speed * 2) % 2 == 0 ? 1 : 0.25)
-                .shadow(color: .yellow, radius: 14)
-        case .logo:
-            VStack { Text("ERA").font(.system(size: 48, weight: .black, design: .rounded))
-                Text("E1 • GLOW").font(.headline).foregroundColor(.purple) }
-                .foregroundColor(.white).shadow(color: .purple, radius: 12)
-        case .text:
-            let offset = 220 - CGFloat((time * speed * 70).truncatingRemainder(dividingBy: 440))
-            Text(store.screenText.isEmpty ? "ERA GLOW" : store.screenText)
-                .font(.system(size: 40, weight: .black, design: .rounded))
-                .foregroundColor(.cyan).offset(x: offset).shadow(color: .cyan, radius: 12)
+        case .stop: stopPreview(time: time)
+        case .left, .right: arrowPreview(time: time)
+        case .hazard: hazardPreview(time: time)
+        case .logo: logoPreview
+        case .text: textPreview(time: time)
         }
+    }
+
+    func stopPreview(time: Double) -> some View {
+        let speed = 0.4 + store.screenSpeed / 60
+        let pulse = 0.75 + 0.25 * sin(time * speed * 3)
+        return Text("STOP").font(.system(size: 54, weight: .black, design: .rounded))
+            .foregroundColor(.red).opacity(pulse)
+            .shadow(color: .red, radius: 18)
+    }
+
+    func arrowPreview(time: Double) -> some View {
+        let speed = 0.4 + store.screenSpeed / 60
+        let offset = CGFloat((time * speed * 40).truncatingRemainder(dividingBy: 60)) - 30
+        return Image(systemName: store.screenEffect == .left ? "chevron.left.2" : "chevron.right.2")
+            .font(.system(size: 64, weight: .black)).foregroundColor(.orange)
+            .offset(x: store.screenEffect == .left ? -offset : offset)
+            .shadow(color: .orange, radius: 14)
+    }
+
+    func hazardPreview(time: Double) -> some View {
+        let speed = 0.4 + store.screenSpeed / 60
+        return Image(systemName: "exclamationmark.triangle.fill")
+            .font(.system(size: 64)).foregroundColor(.yellow)
+            .opacity(Int(time * speed * 2) % 2 == 0 ? 1 : 0.25)
+            .shadow(color: .yellow, radius: 14)
+    }
+
+    var logoPreview: some View {
+        VStack { Text("ERA").font(.system(size: 48, weight: .black, design: .rounded))
+            Text("E1 • GLOW").font(.headline).foregroundColor(.purple) }
+            .foregroundColor(.white).shadow(color: .purple, radius: 12)
+    }
+
+    func textPreview(time: Double) -> some View {
+        let speed = 0.4 + store.screenSpeed / 60
+        let offset = 220 - CGFloat((time * speed * 70).truncatingRemainder(dividingBy: 440))
+        return Text(store.screenText.isEmpty ? "ERA GLOW" : store.screenText)
+            .font(.system(size: 40, weight: .black, design: .rounded))
+            .foregroundColor(.cyan).offset(x: offset).shadow(color: .cyan, radius: 12)
     }
 
     var connectTab: some View {
@@ -410,7 +428,7 @@ struct ContentView: View {
                     Text("Designed & Created by").foregroundColor(.gray)
                     Text("META & VY.IT").font(.title3.weight(.black))
                     Divider()
-                    HStack { Text("Version"); Spacer(); Text("1.1.0").bold() }
+                    HStack { Text("Version"); Spacer(); Text("1.1.1").bold() }
                     HStack { Text("Bản test"); Spacer(); Text("Fix WiFi + Demi 2 phần + Màn hình").foregroundColor(.gray) }
                 }
                 .frame(maxWidth: .infinity).padding()
