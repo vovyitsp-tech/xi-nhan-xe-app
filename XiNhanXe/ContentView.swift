@@ -37,7 +37,7 @@ struct ContentView: View {
     @State private var screenBrightness = 75.0
     @State private var landscape = true
     @State private var screenSpeed = 1.0
-    @State private var brightnessPreset = 0
+    @State private var brightnessPreset = 2
     @State private var syncTurn = true
     @State private var clock = ""
     @State private var work: [String: DispatchWorkItem] = [:]
@@ -212,7 +212,7 @@ struct ContentView: View {
     var control: some View { VStack(spacing:10){
         ZStack(alignment:.bottomLeading){
             LinearGradient(colors:[Color(red:0.02,green:0.02,blue:0.10),Color(red:0.10,green:0.03,blue:0.24)],startPoint:.topLeading,endPoint:.bottomTrailing).frame(height:250)
-            Image("bike").resizable().scaledToFit().frame(height:250)
+            Image("bike").resizable().scaledToFit().frame(height:250).frame(maxWidth:.infinity,alignment:.center)
             bikeLEDOverlay
             LinearGradient(colors:[.clear,.black.opacity(0.55)],startPoint:.center,endPoint:.bottom)
             HStack(spacing:5){ Text("🌈").font(f(12)); Text("LED đang chạy:").font(f(12,.medium)).foregroundStyle(.white)
@@ -294,13 +294,55 @@ struct ContentView: View {
     }
     var screenPreview:String{ switch screenMode{case 0:return "STOP";case 1:return "<<<";case 2:return ">>>";case 3:return "⚠";case 4:return "ERA";default:return customText.isEmpty ? "ERA GLOW":customText} }
     var screenPreviewColor:Color{ switch screenMode{case 0:return .red;case 1,2,3:return .orange;case 4:return .purple;default:return .cyan} }
+    func stopLogo(_ size: CGFloat) -> some View {
+        ZStack{
+            VStack(spacing:size*0.16){
+                Capsule().fill(LinearGradient(colors:[.clear,.red,.orange],startPoint:.leading,endPoint:.trailing))
+                    .frame(width:size*4.6,height:max(2,size*0.045)).offset(x:-size*0.35)
+                Capsule().fill(LinearGradient(colors:[.clear,.red.opacity(0.85),.clear],startPoint:.leading,endPoint:.trailing))
+                    .frame(width:size*5.2,height:max(2,size*0.035))
+                Capsule().fill(LinearGradient(colors:[.orange,.red,.clear],startPoint:.leading,endPoint:.trailing))
+                    .frame(width:size*4.6,height:max(2,size*0.045)).offset(x:size*0.35)
+            }
+            Text("STOP").font(.system(size:size,weight:.black,design:.rounded)).italic()
+                .foregroundStyle(Color(red:0.35,green:0,blue:0)).offset(x:size*0.045,y:size*0.055)
+            Text("STOP").font(.system(size:size,weight:.black,design:.rounded)).italic()
+                .foregroundStyle(LinearGradient(colors:[Color(red:1,green:0.75,blue:0.45),.red,Color(red:0.55,green:0,blue:0.05)],startPoint:.top,endPoint:.bottom))
+                .shadow(color:.red,radius:size*0.16).shadow(color:.orange.opacity(0.75),radius:size*0.30)
+            Text("STOP").font(.system(size:size,weight:.black,design:.rounded)).italic()
+                .foregroundStyle(LinearGradient(colors:[.white.opacity(0.85),.clear,.clear],startPoint:.top,endPoint:.center))
+                .offset(y:-size*0.02)
+        }.lineLimit(1)
+    }
+    func eraLogo(_ size: CGFloat) -> some View {
+        ZStack{
+            Ellipse().stroke(LinearGradient(colors:[.purple,.pink,.orange],startPoint:.leading,endPoint:.trailing),lineWidth:max(2,size*0.07))
+                .frame(width:size*2.9,height:size*0.95).rotationEffect(.degrees(-11))
+                .shadow(color:.purple,radius:size*0.16)
+            Text("ERA").font(.system(size:size,weight:.black,design:.rounded)).italic()
+                .foregroundStyle(Color(red:0.20,green:0,blue:0.35)).offset(x:size*0.04,y:size*0.05)
+            Text("ERA").font(.system(size:size,weight:.black,design:.rounded)).italic()
+                .foregroundStyle(LinearGradient(colors:[Color(red:0.65,green:0.45,blue:1),.pink,.orange],startPoint:.leading,endPoint:.trailing))
+                .shadow(color:.purple,radius:size*0.18).shadow(color:.pink.opacity(0.65),radius:size*0.32)
+            Text("E1").font(.system(size:size*0.42,weight:.black,design:.rounded)).italic()
+                .foregroundStyle(LinearGradient(colors:[.white,.cyan],startPoint:.top,endPoint:.bottom))
+                .shadow(color:.cyan,radius:size*0.12)
+                .offset(x:size*1.18,y:size*0.34)
+        }.lineLimit(1)
+    }
     func screenMini(_ i:Int) -> some View {
-        Text(i==0 ? "STOP" : i==1 ? "<<<" : i==2 ? ">>>" : i==3 ? "• •" : i==4 ? "ERA" : "ERA GLOW »")
-            .font(.system(size:i==0 ? 17 : 15,weight:.black,design:.rounded)).italic()
-            .foregroundStyle(i==0 ? Color.red : i==4 ? Color.purple : i==5 ? Color.white : Color.orange)
-            .shadow(color:i==0 ? .red : .orange,radius:6).lineLimit(1).minimumScaleFactor(0.6)
-            .frame(maxWidth:.infinity).frame(height:42).background(.black.opacity(0.75))
-            .clipShape(RoundedRectangle(cornerRadius:10))
+        ZStack{
+            if i==0 { stopLogo(19) }
+            else if i==4 { eraLogo(17) }
+            else {
+                Text(i==1 ? "<<<" : i==2 ? ">>>" : i==3 ? "• •" : "ERA GLOW »")
+                    .font(.system(size:15,weight:.black,design:.rounded)).italic()
+                    .foregroundStyle(i==5 ? Color.white : Color.orange)
+                    .shadow(color:.orange,radius:6).lineLimit(1).minimumScaleFactor(0.6)
+            }
+        }
+        .frame(maxWidth:.infinity).frame(height:42).background(.black.opacity(0.75))
+        .clipShape(RoundedRectangle(cornerRadius:10))
     }
     var screenView: some View { VStack(spacing:10){
         HStack(alignment:.top){
@@ -324,14 +366,21 @@ struct ContentView: View {
                     Text(screenConnected ? "Đã kết nối" : "Chưa kết nối").font(f(10,.bold)).foregroundStyle(screenConnected ? .green : .red) }
                 TimelineView(.animation){ timeline in
                     let t = timeline.date.timeIntervalSinceReferenceDate * screenSpeed
-                    Text(screenPreview)
-                        .font(.system(size:screenMode==0 ? 58 : 46,weight:.black,design:.rounded)).italic()
-                        .foregroundStyle(screenPreviewColor)
-                        .shadow(color:screenPreviewColor,radius:14).shadow(color:screenPreviewColor.opacity(0.7),radius:26)
-                        .lineLimit(1).minimumScaleFactor(0.35)
-                        .opacity(screenMode==3 ? (Int(t*2)%2==0 ? 1 : 0.25) : screenMode==0 ? 0.78 + 0.22*sin(t*3) : 1)
-                        .offset(x: screenMode==5 ? 150 - CGFloat((t*70).truncatingRemainder(dividingBy:300)) : (screenMode==1 || screenMode==2) ? CGFloat(sin(t*4)*10) * (screenMode==1 ? -1 : 1) : 0)
-                        .frame(maxWidth:.infinity).frame(height:104)
+                    Group{
+                        if screenMode==0 { stopLogo(62) }
+                        else if screenMode==4 { eraLogo(56) }
+                        else {
+                            Text(screenPreview)
+                                .font(.system(size:46,weight:.black,design:.rounded)).italic()
+                                .foregroundStyle(screenPreviewColor)
+                                .shadow(color:screenPreviewColor,radius:14).shadow(color:screenPreviewColor.opacity(0.7),radius:26)
+                                .lineLimit(1).minimumScaleFactor(0.35)
+                        }
+                    }
+                    .opacity(screenMode==3 ? (Int(t*2)%2==0 ? 1 : 0.25) : screenMode==0 ? 0.82 + 0.18*sin(t*3) : 1)
+                    .scaleEffect(screenMode==0 ? 1 + 0.025*sin(t*3) : 1)
+                    .offset(x: screenMode==5 ? 150 - CGFloat((t*70).truncatingRemainder(dividingBy:300)) : (screenMode==1 || screenMode==2) ? CGFloat(sin(t*4)*10) * (screenMode==1 ? -1 : 1) : 0)
+                    .frame(maxWidth:.infinity).frame(height:104)
                 }.clipped()
                 HStack{ Text("▣ 4.3\" • 800x480").font(f(10,.semibold)).foregroundStyle(.white.opacity(0.75))
                     Spacer(); Text("16:9").font(f(10,.bold)).foregroundStyle(.white.opacity(0.75))
@@ -468,9 +517,9 @@ struct ContentView: View {
             }.frame(maxWidth:.infinity)
             Divider().background(.white.opacity(0.15))
             HStack{ Text("Version").font(f(12,.semibold)).foregroundStyle(.white.opacity(0.75)); Spacer()
-                Text("1.3.0").font(f(12,.black)).foregroundStyle(.cyan) }
+                Text("1.3.1").font(f(12,.black)).foregroundStyle(.cyan) }
             HStack{ Text("Bản test").font(f(12,.semibold)).foregroundStyle(.white.opacity(0.75)); Spacer()
-                Text("Ảnh xe mới + Tab màn hình").font(f(11,.medium)).foregroundStyle(.white.opacity(0.55)).lineLimit(1) }
+                Text("STOP + ERA E1 logo").font(f(11,.medium)).foregroundStyle(.white.opacity(0.55)).lineLimit(1) }
         })
     } }
     func sliderCard(_ t:String,_ v:Binding<Double>,_ c:Color,_ a:@escaping()->Void) -> some View {
