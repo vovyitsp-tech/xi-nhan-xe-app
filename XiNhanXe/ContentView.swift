@@ -234,7 +234,6 @@ struct ContentView: View {
             settingsTab.tabItem { Label("Cài đặt", systemImage: "gearshape.fill") }
         }
         .preferredColorScheme(.dark)
-        .fontDesign(.rounded)
     }
 
     var header: some View {
@@ -428,7 +427,7 @@ struct ContentView: View {
                     Text("Designed & Created by").foregroundColor(.gray)
                     Text("META & VY.IT").font(.title3.weight(.black))
                     Divider()
-                    HStack { Text("Version"); Spacer(); Text("1.1.1").bold() }
+                    HStack { Text("Version"); Spacer(); Text("1.1.2").bold() }
                     HStack { Text("Bản test"); Spacer(); Text("Fix WiFi + Demi 2 phần + Màn hình").foregroundColor(.gray) }
                 }
                 .frame(maxWidth: .infinity).padding()
