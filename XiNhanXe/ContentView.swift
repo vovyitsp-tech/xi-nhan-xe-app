@@ -5,8 +5,8 @@ private let stopLogoImage = UIImage(data: Data(base64Encoded: "/9j/4AAQSkZJRgABA
 private let eraLogoImage = UIImage(data: Data(base64Encoded: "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")!)!
 
 struct ContentView: View {
-    @AppStorage("ledIP") private var ledIP = "192.168.4.1"
-    @AppStorage("screenIP") private var screenIP = "192.168.4.2"
+    @AppStorage("ledIP10") private var ledIP = "10.0.0.1"
+    @AppStorage("screenIP10") private var screenIP = "10.0.0.2"
     @AppStorage("haptic") private var haptic = true
     @AppStorage("switchback") private var switchback = true
     @State private var tab = 0
@@ -231,7 +231,7 @@ struct ContentView: View {
             Spacer()
             VStack(alignment:.trailing,spacing:3){
                 Text("4.3 inch • Xe máy").font(f(11,.medium)).foregroundStyle(.white.opacity(0.65))
-                Text("800 x 480 • 16:9").font(f(10,.bold)).foregroundStyle(.cyan)
+                Text("480 x 272 • 16:9").font(f(10,.bold)).foregroundStyle(.cyan)
                     .padding(.horizontal,7).frame(height:20).background(.purple.opacity(0.35)).clipShape(Capsule())
             }
         }
@@ -260,7 +260,7 @@ struct ContentView: View {
                     .offset(x: screenMode==5 ? 150 - CGFloat((t*70).truncatingRemainder(dividingBy:300)) : (screenMode==1 || screenMode==2) ? CGFloat(sin(t*4)*10) * (screenMode==1 ? -1 : 1) : 0)
                     .frame(maxWidth:.infinity).frame(height:104)
                 }.clipped()
-                HStack{ Text("▣ 4.3\" • 800x480").font(f(10,.semibold)).foregroundStyle(.white.opacity(0.75))
+                HStack{ Text("▣ 4.3\" • 480x272").font(f(10,.semibold)).foregroundStyle(.white.opacity(0.75))
                     Spacer(); Text("16:9").font(f(10,.bold)).foregroundStyle(.white.opacity(0.75))
                     Text("☀ \(Int(screenBrightness))%").font(f(10,.bold)).foregroundStyle(.orange) }
             }.padding(12)
@@ -360,8 +360,8 @@ struct ContentView: View {
     }
     var connectView: some View { VStack(spacing:10){
         title("📶 Kết nối")
-        ipCard("💡 LED IP",$ledIP,"192.168.4.1",connected){ping()}
-        ipCard("🖥 Màn hình IP",$screenIP,"192.168.4.2",screenConnected){pingScreen()}
+        ipCard("💡 LED IP",$ledIP,"10.0.0.1",connected){ping()}
+        ipCard("🖥 Màn hình IP",$screenIP,"10.0.0.2",screenConnected){pingScreen()}
     } }
     func ipCard(_ t:String,_ ip:Binding<String>,_ ph:String,_ ok:Bool,_ test:@escaping()->Void) -> some View {
         card(VStack(alignment:.leading,spacing:8){
@@ -395,9 +395,9 @@ struct ContentView: View {
             }.frame(maxWidth:.infinity)
             Divider().background(.white.opacity(0.15))
             HStack{ Text("Version").font(f(12,.semibold)).foregroundStyle(.white.opacity(0.75)); Spacer()
-                Text("1.3.5").font(f(12,.black)).foregroundStyle(.cyan) }
+                Text("1.4.0").font(f(12,.black)).foregroundStyle(.cyan) }
             HStack{ Text("Bản test").font(f(12,.semibold)).foregroundStyle(.white.opacity(0.75)); Spacer()
-                Text("STOP ERA y ảnh demo").font(f(11,.medium)).foregroundStyle(.white.opacity(0.55)).lineLimit(1) }
+                Text("IP 10.0.0.1 / 10.0.0.2").font(f(11,.medium)).foregroundStyle(.white.opacity(0.55)).lineLimit(1) }
         })
     } }
     func sliderCard(_ t:String,_ v:Binding<Double>,_ c:Color,_ a:@escaping()->Void) -> some View {
