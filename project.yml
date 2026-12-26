@@ -16,6 +16,7 @@ targets:
         INFOPLIST_KEY_UILaunchStoryboardName: ""
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads: true
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "ERA GLOW dung Bluetooth de dieu khien den xe"
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
         MARKETING_VERSION: "2.0"
