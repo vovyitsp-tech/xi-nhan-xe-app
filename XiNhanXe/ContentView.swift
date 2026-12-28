@@ -164,9 +164,23 @@ struct ContentView: View {
     }
 
     var control: some View { VStack(spacing:10){
-        Image("bike").resizable().scaledToFill().frame(maxWidth:.infinity).frame(height:300).clipped().clipShape(RoundedRectangle(cornerRadius:18))
-         .overlay(RoundedRectangle(cornerRadius:18).stroke(LinearGradient(colors:[.cyan.opacity(0.65),.purple.opacity(0.65)],startPoint:.topLeading,endPoint:.bottomTrailing)))
-         .shadow(color:.purple.opacity(0.35),radius:10,y:4)
+        ZStack(alignment:.bottomLeading){
+            RoundedRectangle(cornerRadius:20,style:.continuous)
+                .fill(LinearGradient(colors:[Color(red:0.02,green:0.05,blue:0.18),Color(red:0.10,green:0.03,blue:0.24)],startPoint:.topLeading,endPoint:.bottomTrailing))
+            Image("bike").resizable().scaledToFit().frame(maxWidth:.infinity)
+                .padding(.horizontal,6).padding(.vertical,4)
+            HStack(spacing:6){
+                Circle().fill(.green).frame(width:7,height:7).shadow(color:.green,radius:5)
+                Text("ERA E1").font(f(12,.black)).foregroundStyle(.white)
+                Text("• full xe").font(f(11,.semibold)).foregroundStyle(.white.opacity(0.65))
+            }.padding(.horizontal,10).frame(height:26)
+             .background(.black.opacity(0.45)).clipShape(Capsule())
+             .overlay(Capsule().stroke(.white.opacity(0.25)))
+             .padding(10)
+        }
+        .clipShape(RoundedRectangle(cornerRadius:20,style:.continuous))
+        .overlay(RoundedRectangle(cornerRadius:20,style:.continuous).stroke(LinearGradient(colors:[.cyan.opacity(0.65),.purple.opacity(0.65)],startPoint:.topLeading,endPoint:.bottomTrailing)))
+        .shadow(color:.purple.opacity(0.35),radius:10,y:4)
         card(VStack(alignment:.leading,spacing:8){
             HStack(spacing:8){ Image(systemName:"lightbulb.fill").font(f(14,.bold)).foregroundStyle(.yellow).shadow(color:.yellow,radius:5)
                 VStack(alignment:.leading,spacing:0){ Text("DEMI").font(f(14,.black)).foregroundStyle(.white); Text("Đèn demi xe").font(f(11)).foregroundStyle(.white.opacity(0.6)) }
@@ -220,20 +234,54 @@ struct ContentView: View {
             .clipShape(RoundedRectangle(cornerRadius:14)).overlay(RoundedRectangle(cornerRadius:14).stroke(c.opacity(0.7)))
             .shadow(color:c.opacity(0.45),radius:6) }
     }
+
+    // Nut chon che do: icon tron gradient, nen kinh, tick khi dang chon
+    func modeBtn(_ icon:String,_ name:String,_ c:Color,_ on:Bool,_ a:@escaping()->Void) -> some View {
+        Button(action:a){
+            VStack(spacing:5){
+                ZStack{
+                    Circle().fill(LinearGradient(colors:[c,c.opacity(0.45)],startPoint:.topLeading,endPoint:.bottomTrailing))
+                        .frame(width:36,height:36)
+                        .shadow(color:c.opacity(on ? 0.9 : 0.45),radius:on ? 9 : 4)
+                    Image(systemName:icon).font(f(15,.bold)).foregroundStyle(.white)
+                }
+                Text(name).font(f(10,.bold)).multilineTextAlignment(.center)
+                    .lineLimit(2).minimumScaleFactor(0.72).frame(height:24,alignment:.top)
+                Capsule().fill(on ? AnyShapeStyle(LinearGradient(colors:[.cyan,.purple],startPoint:.leading,endPoint:.trailing)) : AnyShapeStyle(Color.white.opacity(0.14)))
+                    .frame(width:on ? 26 : 14,height:3)
+            }
+            .padding(.vertical,9).padding(.horizontal,3)
+            .frame(maxWidth:.infinity).foregroundStyle(.white)
+            .background(
+                ZStack{
+                    RoundedRectangle(cornerRadius:16,style:.continuous)
+                        .fill(on ? AnyShapeStyle(LinearGradient(colors:[c.opacity(0.38),Color.purple.opacity(0.30)],startPoint:.topLeading,endPoint:.bottomTrailing))
+                                 : AnyShapeStyle(Color.white.opacity(0.05)))
+                    RoundedRectangle(cornerRadius:16,style:.continuous)
+                        .fill(LinearGradient(colors:[.white.opacity(0.14),.clear],startPoint:.top,endPoint:.center))
+                }
+            )
+            .overlay(RoundedRectangle(cornerRadius:16,style:.continuous)
+                .stroke(on ? AnyShapeStyle(LinearGradient(colors:[.cyan,.purple],startPoint:.topLeading,endPoint:.bottomTrailing))
+                           : AnyShapeStyle(Color.white.opacity(0.13)),lineWidth:on ? 1.6 : 1))
+            .overlay(alignment:.topTrailing){
+                if on {
+                    Image(systemName:"checkmark.circle.fill").font(f(15,.bold))
+                        .foregroundStyle(.cyan).background(Circle().fill(.black.opacity(0.55)))
+                        .offset(x:4,y:-4)
+                }
+            }
+            .shadow(color:on ? c.opacity(0.55) : .black.opacity(0.25),radius:on ? 10 : 4,y:3)
+            .scaleEffect(on ? 1.03 : 1)
+            .animation(.spring(response:0.28,dampingFraction:0.7),value:on)
+        }.buttonStyle(.plain)
+    }
+    let zoneIcons = ["power","sun.max.fill","waveform","arrow.right","arrow.left.and.right","sparkles","wind","bolt.fill","flame.fill","rainbow","music.note","heart.fill","star.fill","moon.fill","cloud.rain.fill","snowflake","leaf.fill","globe","wand.and.stars","infinity"]
     var effectsView: some View { VStack(spacing:10){ title("✨ Tất cả hiệu ứng","20 chế độ"); grid(effects) } }
     func grid(_ list:[(Int,String,String)]) -> some View {
-        LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:8),count:4),spacing:8){
+        LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:9),count:4),spacing:9){
             ForEach(Array(list.enumerated()),id:\.element.0){ i,e in
-                Button{choose(e.0)}label:{ VStack(spacing:3){
-                    Image(systemName:e.2).font(f(17,.bold)).foregroundStyle(selected==e.0 ? .white : neon[i % neon.count])
-                        .shadow(color:neon[i % neon.count].opacity(0.8),radius:5)
-                    Text(e.1).font(f(10,.semibold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
-                    if selected==e.0{ Text("Đang chạy ✓").font(f(9,.bold)).foregroundStyle(.cyan).lineLimit(1).minimumScaleFactor(0.7) }
-                }.padding(.horizontal,3).frame(maxWidth:.infinity).frame(height:70).foregroundStyle(.white)
-                 .background(selected==e.0 ? AnyShapeStyle(grad) : AnyShapeStyle(Color.white.opacity(0.055)))
-                 .clipShape(RoundedRectangle(cornerRadius:14))
-                 .overlay(RoundedRectangle(cornerRadius:14).stroke(selected==e.0 ? Color.cyan : Color.white.opacity(0.14),lineWidth:selected==e.0 ? 1.5 : 1))
-                 .shadow(color:selected==e.0 ? .purple.opacity(0.75) : .clear,radius:8) }
+                modeBtn(e.2,e.1,neon[i % neon.count],selected==e.0){choose(e.0)}
             }
         }
     }
@@ -275,9 +323,6 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius:10))
     }
     var screenView: some View { VStack(spacing:10){
-            Image("bike").resizable().scaledToFill().frame(maxWidth:.infinity).frame(height:220).clipped().clipShape(RoundedRectangle(cornerRadius:18))
-             .overlay(RoundedRectangle(cornerRadius:18).stroke(LinearGradient(colors:[.cyan.opacity(0.65),.purple.opacity(0.65)],startPoint:.topLeading,endPoint:.bottomTrailing)))
-             .shadow(color:.purple.opacity(0.35),radius:10,y:4)
         HStack(alignment:.top){
             VStack(alignment:.leading,spacing:2){
                 Text("Màn hình").font(f(24,.black)).foregroundStyle(.white)
@@ -330,10 +375,19 @@ struct ContentView: View {
                         Text(n).font(f(12,.bold)).lineLimit(1).minimumScaleFactor(0.7)
                         Text(screenMode==i ? "● Đang phát" : " ").font(f(10,.semibold)).foregroundStyle(.cyan).lineLimit(1)
                     }.padding(7).frame(maxWidth:.infinity,alignment:.leading).foregroundStyle(.white)
-                    .background(screenMode==i ? AnyShapeStyle(LinearGradient(colors:[.purple.opacity(0.75),.pink.opacity(0.45)],startPoint:.topLeading,endPoint:.bottomTrailing)) : AnyShapeStyle(Color.white.opacity(0.055)))
-                    .clipShape(RoundedRectangle(cornerRadius:14))
-                    .overlay(RoundedRectangle(cornerRadius:14).stroke(screenMode==i ? Color.purple : Color.white.opacity(0.14),lineWidth:screenMode==i ? 1.5 : 1))
-                    .shadow(color:screenMode==i ? .purple.opacity(0.7) : .clear,radius:7) } }
+                    .background(screenMode==i ? AnyShapeStyle(LinearGradient(colors:[.purple.opacity(0.55),.pink.opacity(0.35)],startPoint:.topLeading,endPoint:.bottomTrailing)) : AnyShapeStyle(Color.white.opacity(0.05)))
+                    .clipShape(RoundedRectangle(cornerRadius:16,style:.continuous))
+                    .overlay(RoundedRectangle(cornerRadius:16,style:.continuous).stroke(screenMode==i ? AnyShapeStyle(LinearGradient(colors:[.cyan,.purple],startPoint:.topLeading,endPoint:.bottomTrailing)) : AnyShapeStyle(Color.white.opacity(0.13)),lineWidth:screenMode==i ? 1.6 : 1))
+                    .overlay(alignment:.topTrailing){
+                        if screenMode==i {
+                            Image(systemName:"checkmark.circle.fill").font(f(15,.bold))
+                                .foregroundStyle(.cyan).background(Circle().fill(.black.opacity(0.55)))
+                                .offset(x:4,y:-4)
+                        }
+                    }
+                    .shadow(color:screenMode==i ? .purple.opacity(0.65) : .black.opacity(0.25),radius:screenMode==i ? 10 : 4,y:3)
+                    .scaleEffect(screenMode==i ? 1.03 : 1)
+                    .animation(.spring(response:0.28,dampingFraction:0.7),value:screenMode) } }
         }
         card(VStack(spacing:8){
             HStack{ Text("☀ Độ sáng màn hình").font(f(13,.bold)).foregroundStyle(.white); Spacer()
@@ -551,7 +605,7 @@ struct ContentView: View {
             }.frame(maxWidth:.infinity)
             Divider().background(.white.opacity(0.15))
             HStack{ Text("Version").font(f(12,.semibold)).foregroundStyle(.white.opacity(0.75)); Spacer()
-                Text("2.1.0").font(f(12,.black)).foregroundStyle(.cyan) }
+                Text("2.2.0").font(f(12,.black)).foregroundStyle(.cyan) }
             HStack{ Text("Bản test").font(f(12,.semibold)).foregroundStyle(.white.opacity(0.75)); Spacer()
                 Text("BLE + ESP-NOW, bỏ WiFi").font(f(11,.medium)).foregroundStyle(.white.opacity(0.55)).lineLimit(1) }
         })
@@ -559,9 +613,6 @@ struct ContentView: View {
 
     func zoneView(_ titleText:String,_ sub:String,_ zones:[Int],_ labels:[String]) -> some View {
         VStack(spacing:10){
-            Image("bike").resizable().scaledToFill().frame(maxWidth:.infinity).frame(height:220).clipped().clipShape(RoundedRectangle(cornerRadius:18))
-             .overlay(RoundedRectangle(cornerRadius:18).stroke(LinearGradient(colors:[.cyan.opacity(0.65),.purple.opacity(0.65)],startPoint:.topLeading,endPoint:.bottomTrailing)))
-             .shadow(color:.purple.opacity(0.35),radius:10,y:4)
             title(titleText,sub)
             if zones.count > 1 {
                 Picker("",selection:$frontDemiSel){
@@ -573,14 +624,11 @@ struct ContentView: View {
                 HStack{ Text("Bật / tắt").font(f(14,.bold)).foregroundStyle(.white); Spacer()
                     Toggle("",isOn:Binding(get:{zoneOn[z]},set:{var a=zoneOn;a[z]=$0;zoneOn=a;sendZone(z)})).labelsHidden().tint(.cyan) }
                 Text("Kiểu hiệu ứng (20)").font(f(13,.bold)).foregroundStyle(.white)
-                LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:8),count:4),spacing:8){
+                LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:9),count:4),spacing:9){
                     ForEach(Array(zoneStyles.enumerated()),id:\.offset){ i,n in
-                        Button{tap();var a=zoneStyle;a[z]=i;zoneStyle=a;sendZone(z)}label:{
-                            Text(n).font(f(10,.semibold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
-                                .frame(maxWidth:.infinity).frame(height:52).foregroundStyle(.white)
-                                .background(zoneStyle[z]==i ? AnyShapeStyle(grad) : AnyShapeStyle(Color.white.opacity(0.055)))
-                                .clipShape(RoundedRectangle(cornerRadius:12))
-                                .overlay(RoundedRectangle(cornerRadius:12).stroke(zoneStyle[z]==i ? Color.cyan : Color.white.opacity(0.14))) }
+                        modeBtn(zoneIcons[i % zoneIcons.count],n,neon[i % neon.count],zoneStyle[z]==i){
+                            tap();var a=zoneStyle;a[z]=i;zoneStyle=a;sendZone(z)
+                        }
                     }
                 }
                 Text("Màu").font(f(13,.bold)).foregroundStyle(.white)
