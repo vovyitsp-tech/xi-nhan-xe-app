@@ -46,6 +46,15 @@ struct ContentView: View {
     @State private var vidPlaying = true
     @State private var clock = ""
     @State private var work: [String: DispatchWorkItem] = [:]
+    // v2.0: 6 zone rieng: 0 demi hau, 1 xi nhan hau, 2 demi V trai, 3 demi V phai, 4 demi giua, 5 xi nhan truoc
+    @State private var zoneOn = [true,true,true,true,true,true]
+    @State private var zoneStyle = [0,2,4,4,9,2]
+    @State private var zoneColor = [9,1,9,9,9,1]
+    @State private var zoneBright = [80.0,85,80,80,80,85]
+    @State private var zoneSpeed = [60.0,60,60,60,60,60]
+    @State private var frontDemiSel = 2
+    let zoneStyles = ["Sóng nhạc","Thở nhẹ","Đuổi ra/lên","Đuổi vào/xuống","Rainbow chase","Đứng yên","Nháy chớp","Quét qua lại","Lấp lánh","Đổi màu từ từ","Sao băng","Lửa chạy","Sóng biển","Police","Nhịp tim","Đầy dần","Từ giữa ra","Từ ngoài vào","Gradient chạy","Random từng bóng"]
+    let zoneColors: [(String,Color)] = [("Đỏ",.red),("Cam",.orange),("Vàng",.yellow),("Xanh lá",.green),("Cyan",.cyan),("Xanh dương",.blue),("Tím",.purple),("Hồng",.pink),("Trắng",.white),("Rainbow",.white)]
     let effects: [(Int,String,String)] = [(19,"Chạy đuổi cầu vồng","rainbow"),(5,"Rainbow","rainbow"),(4,"Đuổi 2 bên","arrow.left.and.right"),(6,"Sao băng","sparkles"),(7,"Police","light.beacon.max"),(8,"Thở vàng","waveform"),(15,"Lửa chạy","flame"),(18,"Tim đập","heart"),(0,"Đuổi xen kẽ","shuffle"),(1,"Xi nhan trái","arrow.left"),(2,"Xi nhan phải","arrow.right"),(3,"Hazard","exclamationmark.triangle"),(9,"Đỏ xanh","circle.lefthalf.filled"),(10,"Sóng tím","water.waves"),(11,"Knight Rider","minus"),(12,"Lấp đầy","rectangle.fill"),(13,"Giữa ra","arrow.up.left.and.arrow.down.right"),(14,"Vào giữa","arrow.down.right.and.arrow.up.left"),(16,"Matrix","terminal"),(17,"Nhấp nháy","star")]
     let screenModes = ["STOP","Xi nhan trái","Xi nhan phải","Hazard","Logo ERA","Chữ chạy","Ảnh của tôi","Video thẻ nhớ"]
     let neon: [Color] = [.cyan,.pink,.orange,.yellow,.red,.purple,.green,.mint,.blue,.indigo,.teal,.orange,.pink,.purple,.red,.cyan,.green,.yellow,.mint,.white]
@@ -65,11 +74,11 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            page(control).tabItem{Label("Điều khiển",systemImage:"scooter")}.tag(0)
-            page(effectsView).tabItem{Label("Hiệu ứng",systemImage:"sparkles")}.tag(1)
-            page(screenView).tabItem{Label("Màn hình",systemImage:"display")}.tag(2)
-            page(connectView).tabItem{Label("Kết nối",systemImage:"antenna.radiowaves.left.and.right")}.tag(3)
-            page(settingsView).tabItem{Label("Cài đặt",systemImage:"gearshape")}.tag(4)
+            page(VStack(spacing:10){ screenView; connectView; settingsView }).tabItem{Label("Màn hình",systemImage:"display")}.tag(0)
+            page(zoneView("Demi hậu","2 dải dọc 9 bóng / bên",[0],["Demi hậu"])).tabItem{Label("Demi hậu",systemImage:"lightbulb.fill")}.tag(1)
+            page(zoneView("Xi nhan hậu","2 dải chéo 14 bóng / bên",[1],["Xi nhan hậu"])).tabItem{Label("Xi nhan hậu",systemImage:"arrow.left.and.right")}.tag(2)
+            page(zoneView("Demi trước","V trái 28 • V phải 28 • Giữa 20, riêng biệt",[2,3,4],["V trái","V phải","Giữa"])).tabItem{Label("Demi trước",systemImage:"headlight.low.beam.fill")}.tag(3)
+            page(zoneView("Xi nhan trước","8 bóng / bên",[5],["Xi nhan trước"])).tabItem{Label("Xi nhan trước",systemImage:"arrow.left.and.right.circle.fill")}.tag(4)
         }.preferredColorScheme(.dark).tint(.cyan)
         .onChange(of: ble.isConnected){ v in if v { sendAllState() } }
         .onAppear{
@@ -98,7 +107,7 @@ struct ContentView: View {
                 Text("Điều khiển LED xe • BLE + ESP-NOW").font(f(11,.medium)).foregroundStyle(.cyan).lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer(minLength:4)
-            Button{tab=4}label:{ Image(systemName:"gearshape.fill").font(f(15,.semibold)).foregroundStyle(.white).frame(width:36,height:36).background(.white.opacity(0.08)).clipShape(Circle()).overlay(Circle().stroke(.white.opacity(0.25),lineWidth:1)) }
+            Button{tab=0}label:{ Image(systemName:"gearshape.fill").font(f(15,.semibold)).foregroundStyle(.white).frame(width:36,height:36).background(.white.opacity(0.08)).clipShape(Circle()).overlay(Circle().stroke(.white.opacity(0.25),lineWidth:1)) }
         }
     }
     var status: some View {
@@ -470,11 +479,64 @@ struct ContentView: View {
             }.frame(maxWidth:.infinity)
             Divider().background(.white.opacity(0.15))
             HStack{ Text("Version").font(f(12,.semibold)).foregroundStyle(.white.opacity(0.75)); Spacer()
-                Text("1.6.0").font(f(12,.black)).foregroundStyle(.cyan) }
+                Text("2.0.0").font(f(12,.black)).foregroundStyle(.cyan) }
             HStack{ Text("Bản test").font(f(12,.semibold)).foregroundStyle(.white.opacity(0.75)); Spacer()
                 Text("BLE + ESP-NOW, bỏ WiFi").font(f(11,.medium)).foregroundStyle(.white.opacity(0.55)).lineLimit(1) }
         })
     } }
+
+    func zoneView(_ titleText:String,_ sub:String,_ zones:[Int],_ labels:[String]) -> some View {
+        VStack(spacing:10){
+            title(titleText,sub)
+            if zones.count > 1 {
+                Picker("",selection:$frontDemiSel){
+                    ForEach(Array(zones.enumerated()),id:\.offset){ i,z in Text(labels[i]).tag(z) }
+                }.pickerStyle(.segmented)
+            }
+            let z = zones.count > 1 ? frontDemiSel : zones[0]
+            card(VStack(alignment:.leading,spacing:10){
+                HStack{ Text("Bật / tắt").font(f(14,.bold)).foregroundStyle(.white); Spacer()
+                    Toggle("",isOn:Binding(get:{zoneOn[z]},set:{var a=zoneOn;a[z]=$0;zoneOn=a;sendZone(z)})).labelsHidden().tint(.cyan) }
+                Text("Kiểu hiệu ứng (20)").font(f(13,.bold)).foregroundStyle(.white)
+                LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:8),count:4),spacing:8){
+                    ForEach(Array(zoneStyles.enumerated()),id:\.offset){ i,n in
+                        Button{tap();var a=zoneStyle;a[z]=i;zoneStyle=a;sendZone(z)}label:{
+                            Text(n).font(f(10,.semibold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                                .frame(maxWidth:.infinity).frame(height:52).foregroundStyle(.white)
+                                .background(zoneStyle[z]==i ? AnyShapeStyle(grad) : AnyShapeStyle(Color.white.opacity(0.055)))
+                                .clipShape(RoundedRectangle(cornerRadius:12))
+                                .overlay(RoundedRectangle(cornerRadius:12).stroke(zoneStyle[z]==i ? Color.cyan : Color.white.opacity(0.14))) }
+                    }
+                }
+                Text("Màu").font(f(13,.bold)).foregroundStyle(.white)
+                LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:8),count:5),spacing:8){
+                    ForEach(Array(zoneColors.enumerated()),id:\.offset){ i,c in
+                        Button{tap();var a=zoneColor;a[z]=i;zoneColor=a;sendZone(z)}label:{
+                            VStack(spacing:3){
+                                if i==9 { LinearGradient(colors:[.red,.orange,.yellow,.green,.cyan,.blue,.purple],startPoint:.leading,endPoint:.trailing)
+                                    .frame(width:30,height:30).clipShape(Circle()) }
+                                else { Circle().fill(c.1).frame(width:30,height:30) }
+                                Text(c.0).font(f(9,.semibold)).lineLimit(1).minimumScaleFactor(0.65)
+                            }.frame(maxWidth:.infinity).frame(height:56).foregroundStyle(.white)
+                             .background(zoneColor[z]==i ? Color.white.opacity(0.16) : Color.white.opacity(0.04))
+                             .clipShape(RoundedRectangle(cornerRadius:12))
+                             .overlay(RoundedRectangle(cornerRadius:12).stroke(zoneColor[z]==i ? Color.cyan : Color.white.opacity(0.12))) }
+                    }
+                }
+                HStack(spacing:8){ Text("Độ sáng").font(f(11,.semibold)).foregroundStyle(.white).frame(width:62,alignment:.leading)
+                    GlowSlider(value:Binding(get:{zoneBright[z]},set:{var a=zoneBright;a[z]=$0;zoneBright=a}),color:.yellow,onChange:{sendLater("zb\(z)"){sendZone(z)}})
+                    Text("\(Int(zoneBright[z]))%").font(f(11,.bold)).foregroundStyle(.cyan).frame(width:36,alignment:.trailing) }
+                HStack(spacing:8){ Text("Tốc độ").font(f(11,.semibold)).foregroundStyle(.white).frame(width:62,alignment:.leading)
+                    GlowSlider(value:Binding(get:{zoneSpeed[z]},set:{var a=zoneSpeed;a[z]=$0;zoneSpeed=a}),color:.cyan,onChange:{sendLater("zs\(z)"){sendZone(z)}})
+                    Text("\(Int(zoneSpeed[z]))%").font(f(11,.bold)).foregroundStyle(.cyan).frame(width:36,alignment:.trailing) }
+            })
+            Text("Chỉnh tab này không đụng tab khác. Gạt xi nhan / phanh thật vẫn ưu tiên đè hiệu ứng.")
+                .font(f(11,.medium)).foregroundStyle(.white.opacity(0.55))
+        }
+    }
+    func sendZone(_ z:Int){
+        sendPath("/zone?z=\(z)&on=\(zoneOn[z] ? 1:0)&style=\(zoneStyle[z])&color=\(zoneColor[z])&brightness=\(Int(zoneBright[z]))&speed=\(Int(zoneSpeed[z]))")
+    }
     func sliderCard(_ t:String,_ v:Binding<Double>,_ c:Color,_ a:@escaping()->Void) -> some View {
         card(VStack(spacing:4){
             HStack(spacing:4){ Text(t).font(f(11,.bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7); Spacer(minLength:2)
@@ -494,12 +556,7 @@ struct ContentView: View {
         sendPath("/demi?zone=\(zone)&on=\(on ? 1:0)&color=\(color)&style=\(style)&brightness=\(Int(br))")
     }
     func sendAllState(){
-        sendPath(auto ? "/set?m=27" : "/set?m=\(selected >= 0 ? selected : 26)")
-        sendPath("/bright?b=\(Int(brightness))")
-        sendPath("/speed?s=\(Int(speed))")
-        sendPath("/switchback?on=\(switchback ? 1:0)")
-        sendPath("/headlight?on=\(headlightOn ? 1:0)")
-        sendDemiZone(0); sendDemiZone(1)
+        for z in 0..<6 { sendZone(z) }
         sendPath("/screen/set?m=\(screenMode)")
         sendPath("/screen/bright?b=\(Int(screenBrightness))")
         sendPath("/screen/speed?x=\(String(format:"%.2f",screenSpeed))")
